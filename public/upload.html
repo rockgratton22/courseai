@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CourseAI — Téléverser un document</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<nav>
+  <a href="/" class="nav-brand">
+    <div class="logo-icon">CA</div>
+    CourseAI
+  </a>
+  <div class="nav-links">
+    <span id="nav-user-email" style="font-size:.85rem;color:var(--text-light)"></span>
+    <a href="/">Accueil</a>
+    <a href="/connexion" class="btn-nav" id="nav-login">Connexion</a>
+    <button class="btn-nav" id="nav-logout" style="display:none;background:none;border:1px solid var(--border);color:var(--text);padding:6px 14px;border-radius:6px;cursor:pointer;font-family:inherit" onclick="logout()">Déconnexion</button>
+  </div>
+</nav>
+
+<div class="page-container">
+  <div style="margin-bottom:32px">
+    <a href="#" id="back-link" style="font-size:.9rem;color:var(--text-light)">← Retour au cours</a>
+  </div>
+
+  <h1 class="page-title">Téléverser un document</h1>
+  <p class="page-subtitle">Enrichissez la base de connaissances du cours avec votre matériel.</p>
+
+  <div id="not-logged-banner" class="card" style="display:none;text-align:center;padding:40px;margin-bottom:24px">
+    <div style="font-size:2rem;margin-bottom:12px">🔒</div>
+    <h3 style="margin-bottom:8px">Connexion requise</h3>
+    <p style="color:var(--text-light);margin-bottom:20px">Vous devez être connecté pour téléverser un document.</p>
+    <a href="/connexion" class="btn btn-primary">Se connecter</a>
+  </div>
+
+  <div id="upload-form-wrapper">
+    <div class="card" style="margin-bottom:20px">
+      <div class="form-group">
+        <label for="course-select">Cours</label>
+        <select id="course-select">
+          <option value="">Sélectionner un cours...</option>
+        </select>
+      </div>
+
+      <div class="form-group" id="type-group" style="display:none">
+        <label>Type de document</label>
+        <div style="display:flex;gap:12px;margin-top:4px">
+          <label style="display:flex;align-items:center;gap:8px;font-weight:normal;cursor:pointer;padding:10px 16px;border:1px solid var(--border);border-radius:8px;flex:1;transition:all .15s" id="label-community">
+            <input type="radio" name="upload-type" value="community" checked style="width:auto">
+            <span>
+              <strong style="display:block;font-size:.9rem">📝 Notes communautaires</strong>
+              <span style="font-size:.8rem;color:var(--text-light)">Vos résumés et notes personnelles</span>
+            </span>
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;font-weight:normal;cursor:pointer;padding:10px 16px;border:1px solid var(--border);border-radius:8px;flex:1;transition:all .15s" id="label-official">
+            <input type="radio" name="upload-type" value="official" style="width:auto" id="radio-official">
+            <span>
+              <strong style="display:block;font-size:.9rem">📘 Matériel officiel</strong>
+              <span style="font-size:.8rem;color:var(--text-light)">Réservé aux professeurs</span>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Document (PDF, TXT ou MD — max 20 Mo)</label>
+        <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+          <div class="upload-icon">📄</div>
+          <p><strong>Cliquez pour choisir un fichier</strong></p>
+          <p>ou glissez-déposez ici</p>
+          <input type="file" id="file-input" accept=".pdf,.txt,.md" onchange="fileSelected(this)">
+        </div>
+        <div id="file-info" style="display:none" class="file-selected">
+          <span style="font-size:1.2rem">📄</span>
+          <span id="file-name" style="flex:1"></span>
+          <span id="file-size" style="color:var(--text-light);font-size:.85rem"></span>
+          <button onclick="clearFile()" style="border:none;background:none;cursor:pointer;color:var(--danger);font-size:1.1rem">×</button>
+        </div>
+      </div>
+
+      <div class="card" style="background:var(--blue-pale);border-color:var(--blue-light);margin-bottom:16px">
+        <p style="font-size:.85rem;color:var(--text-light)">
+          <strong style="color:var(--text)">Note de modération:</strong>
+          Les documents communautaires sont soumis à approbation avant d'être accessibles. Seul du matériel pertinent au cours sera approuvé. Les abus entraîneront le blocage du compte.
+        </p>
+      </div>
+
+      <button class="btn btn-primary" style="width:100%" onclick="uploadDocument()" id="upload-btn">
+        Téléverser le document
+      </button>
+    </div>
+
+    <div id="success-panel" style="display:none" class="card" style="text-align:center">
+      <div style="text-align:center;padding:20px 0">
+        <div style="font-size:3rem;margin-bottom:12px" id="success-icon">⏳</div>
+        <h3 style="margin-bottom:8px" id="success-title">Document envoyé!</h3>
+        <p style="color:var(--text-light)" id="success-text"></p>
+        <div style="margin-top:20px;display:flex;gap:10px;justify-content:center">
+          <a id="success-back" href="#" class="btn btn-primary">Retour au cours</a>
+          <button onclick="resetForm()" class="btn btn-secondary">Téléverser un autre</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+let currentUser = null;
+const params = new URLSearchParams(window.location.search);
+const preselectedCourse = params.get('cours');
+
+async function init() {
+  const res = await fetch('/api/me');
+  const data = await res.json();
+  currentUser = data.user;
+
+  if (currentUser) {
+    document.getElementById('nav-user-email').textContent = currentUser.email;
+    document.getElementById('nav-login').style.display = 'none';
+    document.getElementById('nav-logout').style.display = 'inline-block';
+
+    // Show/hide official upload based on role
+    if (currentUser.role === 'student') {
+      document.getElementById('label-official').style.opacity = '.5';
+      document.getElementById('radio-official').disabled = true;
+    }
+  } else {
+    document.getElementById('not-logged-banner').style.display = 'block';
+    document.getElementById('upload-form-wrapper').style.display = 'none';
+  }
+
+  await loadCourses();
+
+  if (preselectedCourse) {
+    document.getElementById('back-link').href = `/cours/${preselectedCourse}`;
+    const sel = document.getElementById('course-select');
+    sel.value = preselectedCourse;
+    if (sel.value) {
+      document.getElementById('type-group').style.display = 'block';
+    }
+  } else {
+    document.getElementById('back-link').href = '/';
+  }
+}
+
+async function loadCourses() {
+  const res = await fetch('/api/courses');
+  const data = await res.json();
+  const sel = document.getElementById('course-select');
+  for (const c of data.courses) {
+    if (c.status === 'active') {
+      const opt = document.createElement('option');
+      opt.value = c.code;
+      opt.textContent = `${c.code} — ${c.name}`;
+      sel.appendChild(opt);
+    }
+  }
+  sel.onchange = () => {
+    document.getElementById('type-group').style.display = sel.value ? 'block' : 'none';
+  };
+}
+
+function fileSelected(input) {
+  const file = input.files[0];
+  if (!file) return;
+  document.getElementById('file-name').textContent = file.name;
+  document.getElementById('file-size').textContent = formatSize(file.size);
+  document.getElementById('file-info').style.display = 'flex';
+  document.getElementById('upload-zone').style.display = 'none';
+}
+
+function clearFile() {
+  document.getElementById('file-input').value = '';
+  document.getElementById('file-info').style.display = 'none';
+  document.getElementById('upload-zone').style.display = 'block';
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' o';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' Ko';
+  return (bytes / 1024 / 1024).toFixed(1) + ' Mo';
+}
+
+async function uploadDocument() {
+  const courseCode = document.getElementById('course-select').value;
+  const fileInput = document.getElementById('file-input');
+  const uploadType = document.querySelector('input[name="upload-type"]:checked')?.value;
+
+  if (!courseCode) { showToast('Sélectionnez un cours', 'error'); return; }
+  if (!fileInput.files[0]) { showToast('Choisissez un fichier', 'error'); return; }
+
+  const btn = document.getElementById('upload-btn');
+  btn.disabled = true;
+  btn.textContent = 'Téléversement en cours...';
+
+  const formData = new FormData();
+  formData.append('document', fileInput.files[0]);
+  formData.append('courseCode', courseCode);
+  formData.append('uploadType', uploadType || 'community');
+
+  try {
+    const res = await fetch(`/api/upload/${courseCode}`, {
+      method: 'POST',
+      body: formData
+    });
+
+    const data = await res.json();
+
+    if (res.ok && data.success) {
+      document.getElementById('upload-form-wrapper').querySelector('.card').style.display = 'none';
+      document.getElementById('success-panel').style.display = 'block';
+
+      const isPending = data.status === 'pending';
+      document.getElementById('success-icon').textContent = isPending ? '⏳' : '✅';
+      document.getElementById('success-title').textContent = isPending ? 'Document en attente' : 'Document approuvé!';
+      document.getElementById('success-text').textContent = data.message;
+      document.getElementById('success-back').href = `/cours/${courseCode}`;
+    } else {
+      showToast(data.error || 'Erreur lors du téléversement', 'error');
+      btn.disabled = false;
+      btn.textContent = 'Téléverser le document';
+    }
+  } catch (err) {
+    showToast('Erreur de connexion', 'error');
+    btn.disabled = false;
+    btn.textContent = 'Téléverser le document';
+  }
+}
+
+function resetForm() {
+  document.getElementById('success-panel').style.display = 'none';
+  document.getElementById('upload-form-wrapper').querySelector('.card').style.display = 'block';
+  clearFile();
+  document.getElementById('upload-btn').disabled = false;
+  document.getElementById('upload-btn').textContent = 'Téléverser le document';
+}
+
+// Drag and drop
+const zone = document.getElementById('upload-zone');
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+zone.addEventListener('drop', e => {
+  e.preventDefault();
+  zone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) {
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    document.getElementById('file-input').files = dt.files;
+    fileSelected(document.getElementById('file-input'));
+  }
+});
+
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  setTimeout(() => t.className = 'toast', 3000);
+}
+
+async function logout() {
+  await fetch('/api/logout', { method: 'POST' });
+  window.location.href = '/';
+}
+
+init();
+</script>
+</body>
+</html>

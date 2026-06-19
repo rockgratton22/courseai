@@ -1,0 +1,9 @@
+node_modules/
+.env
+*.env
+data/
+uploads/
+courses/*/pending/
+*API KEY*
+*api key*
+*apikey*

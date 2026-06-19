@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CourseAI — Assistants IA pour cours universitaires</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .section-title {
+      text-align: center;
+      font-size: 1.6rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+    .section-sub {
+      text-align: center;
+      color: var(--text-light);
+      margin-bottom: 32px;
+    }
+    .features {
+      background: white;
+      padding: 60px 24px;
+      border-top: 1px solid var(--border);
+    }
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 24px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .feature-item {
+      text-align: center;
+      padding: 20px;
+    }
+    .feature-icon {
+      font-size: 2rem;
+      margin-bottom: 12px;
+    }
+    .feature-item h3 { font-size: 1rem; margin-bottom: 8px; }
+    .feature-item p { font-size: .88rem; color: var(--text-light); }
+    .cta-banner {
+      background: var(--blue);
+      color: white;
+      text-align: center;
+      padding: 48px 24px;
+    }
+    .cta-banner h2 { font-size: 1.6rem; font-weight: 800; margin-bottom: 12px; }
+    .cta-banner p { opacity: .9; margin-bottom: 24px; }
+    .btn-white {
+      background: white;
+      color: var(--blue);
+      font-weight: 700;
+    }
+    .btn-white:hover { background: var(--blue-light); color: var(--blue-dark); }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="/" class="nav-brand">
+    <div class="logo-icon">CA</div>
+    CourseAI
+  </a>
+  <div class="nav-links">
+    <span id="nav-user-email"></span>
+    <a href="/televerser">Téléverser</a>
+    <a href="/admin" id="nav-admin" style="display:none">Admin</a>
+    <a href="/connexion" class="btn-nav" id="nav-login">Connexion</a>
+    <button class="btn-nav" id="nav-logout" style="display:none" onclick="logout()">Déconnexion</button>
+  </div>
+</nav>
+
+<div class="hero">
+  <h1>Votre assistant IA pour chaque cours</h1>
+  <p>Posez vos questions, obtenez des réponses précises basées sur le matériel officiel de votre cours. Toujours avec la source citée.</p>
+  <a href="#courses" class="btn btn-white">Voir les cours disponibles</a>
+</div>
+
+<div id="courses" style="background: #f4f7fc; padding: 20px 0 40px;">
+  <div style="text-align:center; padding: 32px 0 0;">
+    <p class="section-sub" id="courses-loading">Chargement des cours...</p>
+  </div>
+  <div class="courses-grid" id="courses-grid"></div>
+</div>
+
+<div class="features">
+  <h2 class="section-title">Comment ça fonctionne</h2>
+  <p class="section-sub">Un assistant IA personnalisé pour chaque cours, basé uniquement sur le vrai matériel</p>
+  <div class="features-grid">
+    <div class="feature-item">
+      <div class="feature-icon">📚</div>
+      <h3>Matériel officiel</h3>
+      <p>Les professeurs téléversent leurs notes, slides et examens. L'IA répond à partir de ces documents.</p>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon">🎓</div>
+      <h3>Notes communautaires</h3>
+      <p>Les étudiants enrichissent la base avec leurs propres résumés, approuvés par l'admin.</p>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon">🔍</div>
+      <h3>Sources citées</h3>
+      <p>Chaque réponse indique de quel document elle provient. Fini les hallucinations.</p>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon">⚡</div>
+      <h3>Instantané</h3>
+      <p>Obtenez une réponse en quelques secondes, 24h/24, sans attendre les heures de bureau.</p>
+    </div>
+  </div>
+</div>
+
+<div class="cta-banner">
+  <h2>Vous êtes professeur?</h2>
+  <p>Partenariez avec CourseAI pour offrir un assistant IA à vos étudiants. Téléversez votre matériel et c'est prêt.</p>
+  <a href="mailto:prof@courseai.ca" class="btn btn-white">Nous contacter</a>
+</div>
+
+<div id="login-modal" class="modal-overlay">
+  <div class="modal">
+    <h2 style="margin-bottom:8px">Connexion requise</h2>
+    <p style="color:var(--text-light);margin-bottom:20px;font-size:.9rem">Connectez-vous pour accéder à l'assistant du cours.</p>
+    <div class="form-group">
+      <label for="modal-email">Adresse courriel</label>
+      <input type="email" id="modal-email" placeholder="prenom@uottawa.ca">
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary" onclick="loginFromModal()" style="flex:1">Se connecter</button>
+      <button class="btn btn-secondary" onclick="closeModal()">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+let currentUser = null;
+let pendingCourseCode = null;
+
+async function init() {
+  const res = await fetch('/api/me');
+  const data = await res.json();
+  currentUser = data.user;
+  updateNav();
+  loadCourses();
+}
+
+function updateNav() {
+  if (currentUser) {
+    document.getElementById('nav-user-email').textContent = currentUser.email;
+    document.getElementById('nav-login').style.display = 'none';
+    document.getElementById('nav-logout').style.display = 'inline-flex';
+    if (currentUser.role === 'admin') {
+      document.getElementById('nav-admin').style.display = 'inline';
+    }
+  }
+}
+
+async function loadCourses() {
+  document.getElementById('courses-loading').style.display = 'none';
+  const res = await fetch('/api/courses');
+  const data = await res.json();
+
+  const grid = document.getElementById('courses-grid');
+  grid.innerHTML = '';
+
+  for (const course of data.courses) {
+    grid.appendChild(buildCourseCard(course));
+  }
+}
+
+function buildCourseCard(course) {
+  const card = document.createElement('div');
+  card.className = `course-card${course.status === 'coming_soon' ? ' locked' : ''}`;
+
+  card.innerHTML = `
+    <div class="course-card-header">
+      <span class="course-code">${course.code}</span>
+      <span class="badge ${course.status === 'active' ? 'badge-active' : 'badge-soon'}">
+        ${course.status === 'active' ? 'Disponible' : 'Bientôt'}
+      </span>
+    </div>
+    <div class="course-uni">${course.university}</div>
+    <div class="course-name">${course.name}</div>
+    <div class="course-desc">${course.description}</div>
+    ${course.professor ? `<div class="course-prof">👨‍🏫 ${course.professor}</div>` : ''}
+    ${course.status === 'active'
+      ? `<button class="btn btn-primary" style="width:100%" onclick="openCourse('${course.code}')">
+           Ouvrir l'assistant IA
+         </button>`
+      : `<div class="locked-overlay">🔒 En cours de préparation</div>`
+    }
+  `;
+
+  return card;
+}
+
+function openCourse(code) {
+  if (!currentUser) {
+    pendingCourseCode = code;
+    document.getElementById('login-modal').classList.add('active');
+    return;
+  }
+  window.location.href = `/cours/${code}`;
+}
+
+async function loginFromModal() {
+  const email = document.getElementById('modal-email').value.trim();
+  if (!email) return;
+
+  const res = await fetch('/api/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email })
+  });
+  const data = await res.json();
+
+  if (data.success) {
+    currentUser = data.user;
+    closeModal();
+    if (pendingCourseCode) {
+      window.location.href = `/cours/${pendingCourseCode}`;
+    }
+  }
+}
+
+function closeModal() {
+  document.getElementById('login-modal').classList.remove('active');
+}
+
+async function logout() {
+  await fetch('/api/logout', { method: 'POST' });
+  window.location.reload();
+}
+
+document.getElementById('modal-email').addEventListener('keypress', e => {
+  if (e.key === 'Enter') loginFromModal();
+});
+
+init();
+</script>
+</body>
+</html>

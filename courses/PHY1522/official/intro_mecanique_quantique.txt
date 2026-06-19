@@ -1,0 +1,159 @@
+PHY1522 - Mécanique Quantique I
+Université d'Ottawa
+Prof. Dr. Marie Tremblay
+
+=== CHAPITRE 1: INTRODUCTION À LA MÉCANIQUE QUANTIQUE ===
+
+1.1 Motivation et historique
+
+La mécanique quantique est née au début du XXe siècle pour expliquer des phénomènes que la physique classique était incapable de décrire: le rayonnement du corps noir, l'effet photoélectrique, les spectres atomiques discrets.
+
+En 1900, Max Planck proposa que l'énergie est échangée en quanta discrets: E = hν, où h = 6.626 × 10⁻³⁴ J·s est la constante de Planck et ν est la fréquence.
+
+En 1905, Albert Einstein expliqua l'effet photoélectrique en postulant que la lumière est composée de photons d'énergie E = hν. Pour qu'un électron soit éjecté d'un métal, l'énergie du photon doit dépasser le travail de sortie φ du métal.
+
+En 1913, Niels Bohr proposa un modèle atomique avec des orbites quantifiées pour l'hydrogène: En = -13.6 eV / n², où n est le nombre quantique principal (n = 1, 2, 3, ...).
+
+1.2 Dualité onde-corpuscule
+
+De Broglie (1924) postula que toute particule de quantité de mouvement p possède une longueur d'onde associée: λ = h/p.
+
+Cette dualité est confirmée expérimentalement par la diffraction d'électrons (expérience de Davisson-Germer, 1927).
+
+1.3 Principe d'incertitude de Heisenberg
+
+Il est impossible de connaître simultanément avec précision arbitraire la position x et la quantité de mouvement p_x d'une particule:
+
+ΔxΔp_x ≥ ℏ/2
+
+où ℏ = h/(2π) = 1.055 × 10⁻³⁴ J·s est la constante de Planck réduite.
+
+De même pour l'énergie et le temps: ΔEΔt ≥ ℏ/2.
+
+Le principe d'incertitude n'est PAS dû à une imperfection des instruments de mesure, mais est une propriété fondamentale de la nature.
+
+=== CHAPITRE 2: L'ÉQUATION DE SCHRÖDINGER ===
+
+2.1 Fonction d'onde
+
+En mécanique quantique, l'état d'une particule est décrit par une fonction d'onde Ψ(x,t). La densité de probabilité de trouver la particule entre x et x+dx est:
+
+P(x,t)dx = |Ψ(x,t)|² dx
+
+Condition de normalisation: ∫_{-∞}^{+∞} |Ψ(x,t)|² dx = 1
+
+La fonction d'onde doit être:
+- Continue
+- De carré intégrable
+- Sa dérivée continue là où V(x) est finie
+
+2.2 Équation de Schrödinger dépendante du temps
+
+iℏ ∂Ψ/∂t = -ℏ²/(2m) ∂²Ψ/∂x² + V(x,t)Ψ
+
+Cette équation détermine l'évolution temporelle de la fonction d'onde.
+
+2.3 Équation de Schrödinger indépendante du temps
+
+Si le potentiel V(x) ne dépend pas du temps, on peut séparer les variables:
+Ψ(x,t) = ψ(x) e^{-iEt/ℏ}
+
+L'équation de Schrödinger stationnaire devient:
+-ℏ²/(2m) d²ψ/dx² + V(x)ψ = Eψ
+
+Ou en notation d'opérateur: Ĥψ = Eψ
+
+où Ĥ = -ℏ²/(2m) d²/dx² + V(x) est l'opérateur hamiltonien.
+
+=== CHAPITRE 3: PUITS DE POTENTIEL INFINI (BOÎTE 1D) ===
+
+3.1 Définition du problème
+
+Le puits de potentiel infini (ou "particule dans une boîte") est le problème le plus simple avec une solution exacte:
+
+V(x) = 0     pour 0 < x < L
+V(x) = ∞     ailleurs
+
+3.2 Solution
+
+À l'intérieur du puits (0 < x < L):
+-ℏ²/(2m) d²ψ/dx² = Eψ
+
+Solution générale: ψ(x) = A sin(kx) + B cos(kx) avec k = √(2mE)/ℏ
+
+Conditions aux limites: ψ(0) = 0 → B = 0; ψ(L) = 0 → kL = nπ (n = 1, 2, 3, ...)
+
+3.3 Niveaux d'énergie quantifiés
+
+En = n²π²ℏ²/(2mL²) = n²E₁
+
+Avec E₁ = π²ℏ²/(2mL²) l'énergie du niveau fondamental (n=1).
+
+Fonctions d'onde normalisées:
+ψₙ(x) = √(2/L) sin(nπx/L)
+
+Points importants:
+- L'énergie minimale E₁ ≠ 0 (énergie de point zéro, conséquence du principe d'incertitude)
+- Les états sont orthogonaux: ∫ψₙ*ψₘ dx = δₙₘ
+- Les états forment une base complète
+
+=== CHAPITRE 4: OSCILLATEUR HARMONIQUE QUANTIQUE ===
+
+4.1 Potentiel
+
+V(x) = ½ mω²x²
+
+Où ω est la fréquence angulaire classique.
+
+4.2 Niveaux d'énergie
+
+En = (n + ½)ℏω     n = 0, 1, 2, ...
+
+L'énergie du point zéro est E₀ = ½ℏω ≠ 0.
+
+4.3 Opérateurs d'échelle
+
+On définit les opérateurs de création â† et d'annihilation â:
+â = √(mω/2ℏ)(x̂ + ip̂/(mω))
+â† = √(mω/2ℏ)(x̂ - ip̂/(mω))
+
+Relations de commutation: [â, â†] = 1
+
+Hamiltonien: Ĥ = ℏω(â†â + ½)
+
+Action sur les états propres |n⟩:
+â|n⟩ = √n |n-1⟩
+â†|n⟩ = √(n+1) |n+1⟩
+
+=== CHAPITRE 5: MOMENT ANGULAIRE ===
+
+5.1 Opérateurs de moment angulaire
+
+L̂_x = ŷp̂_z - ẑp̂_y
+L̂_y = ẑp̂_x - x̂p̂_z
+L̂_z = x̂p̂_y - ŷp̂_x
+
+Relations de commutation fondamentales:
+[L̂_x, L̂_y] = iℏL̂_z (et permutations cycliques)
+[L̂², L̂_z] = 0
+
+5.2 Valeurs propres
+
+L̂²|l,m⟩ = ℏ²l(l+1)|l,m⟩     l = 0, 1, 2, ...
+L̂_z|l,m⟩ = mℏ|l,m⟩           m = -l, -l+1, ..., l-1, l
+
+Les harmoniques sphériques Yₗᵐ(θ,φ) sont les fonctions propres de L̂² et L̂_z.
+
+=== FORMULAIRE IMPORTANT ===
+
+Constantes fondamentales:
+- h = 6.626 × 10⁻³⁴ J·s (constante de Planck)
+- ℏ = 1.055 × 10⁻³⁴ J·s
+- m_e = 9.109 × 10⁻³¹ kg (masse de l'électron)
+- e = 1.602 × 10⁻¹⁹ C (charge élémentaire)
+- a₀ = 0.529 Å = 0.0529 nm (rayon de Bohr)
+
+Valeur propre de l'hydrogène:
+Eₙ = -13.6 eV / n² = -m_e e⁴ / (2ℏ²n²)
+
+Ce document est propriété de l'Université d'Ottawa. © 2025 Dr. Marie Tremblay.

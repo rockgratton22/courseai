@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CourseAI — Administration</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<nav>
+  <a href="/" class="nav-brand">
+    <div class="logo-icon">CA</div>
+    CourseAI
+  </a>
+  <div class="nav-links">
+    <span id="nav-user-email" style="font-size:.85rem;color:var(--text-light)"></span>
+    <a href="/">Accueil</a>
+    <button class="btn-nav" id="nav-logout" style="background:none;border:1px solid var(--border);color:var(--text);padding:6px 14px;border-radius:6px;cursor:pointer;font-family:inherit" onclick="logout()">Déconnexion</button>
+  </div>
+</nav>
+
+<div id="access-denied" style="display:none;text-align:center;padding:80px 24px">
+  <div style="font-size:3rem;margin-bottom:16px">🚫</div>
+  <h2>Accès refusé</h2>
+  <p style="color:var(--text-light);margin-top:8px">Cette page est réservée aux administrateurs.</p>
+  <a href="/" class="btn btn-primary" style="margin-top:20px">Retour à l'accueil</a>
+</div>
+
+<div id="admin-content" style="display:none">
+  <div class="admin-container">
+    <div class="admin-header">
+      <div>
+        <h1 style="font-size:1.6rem;font-weight:800">Administration</h1>
+        <p style="color:var(--text-light)">Gestion des documents et utilisateurs</p>
+      </div>
+      <span class="badge badge-official" style="font-size:.85rem;padding:6px 14px">Admin</span>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid" id="stats-grid">
+      <div class="stat-card">
+        <div class="stat-number" id="stat-users">—</div>
+        <div class="stat-label">Utilisateurs</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="stat-docs">—</div>
+        <div class="stat-label">Documents approuvés</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="stat-pending" style="color:var(--warning)">—</div>
+        <div class="stat-label">En attente</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">—</div>
+        <div class="stat-label" id="stat-messages-label">Questions posées</div>
+        <div class="stat-number" id="stat-messages" style="font-size:1.4rem">—</div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="admin-tabs">
+      <button class="tab-btn active" onclick="switchTab('pending')">
+        Documents en attente <span id="pending-count" class="badge badge-pending" style="margin-left:6px"></span>
+      </button>
+      <button class="tab-btn" onclick="switchTab('users')">Utilisateurs</button>
+    </div>
+
+    <!-- Pending docs tab -->
+    <div class="tab-content active" id="tab-pending">
+      <div id="pending-list">
+        <p style="color:var(--text-light);text-align:center;padding:40px">Chargement...</p>
+      </div>
+    </div>
+
+    <!-- Users tab -->
+    <div class="tab-content" id="tab-users">
+      <div id="users-list">
+        <p style="color:var(--text-light);text-align:center;padding:40px">Chargement...</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+async function init() {
+  const res = await fetch('/api/me');
+  const data = await res.json();
+
+  if (!data.user) {
+    window.location.href = '/connexion?redirect=/admin';
+    return;
+  }
+
+  if (data.user.role !== 'admin') {
+    document.getElementById('access-denied').style.display = 'block';
+    return;
+  }
+
+  document.getElementById('admin-content').style.display = 'block';
+  document.getElementById('nav-user-email').textContent = data.user.email;
+
+  loadStats();
+  loadPending();
+}
+
+async function loadStats() {
+  const res = await fetch('/api/admin/stats');
+  const data = await res.json();
+
+  document.getElementById('stat-users').textContent = data.totalUsers;
+  document.getElementById('stat-docs').textContent = data.totalDocs;
+  document.getElementById('stat-pending').textContent = data.pendingDocs;
+
+  const msgStat = document.querySelector('.stats-grid .stat-card:last-child');
+  msgStat.querySelector('.stat-number:last-child').textContent = data.totalMessages;
+  document.getElementById('pending-count').textContent = data.pendingDocs;
+}
+
+async function loadPending() {
+  const res = await fetch('/api/admin/pending');
+  const data = await res.json();
+  const list = document.getElementById('pending-list');
+
+  if (!data.docs || data.docs.length === 0) {
+    list.innerHTML = `
+      <div style="text-align:center;padding:60px;color:var(--text-light)">
+        <div style="font-size:2.5rem;margin-bottom:12px">✅</div>
+        <p>Aucun document en attente de validation.</p>
+      </div>
+    `;
+    return;
+  }
+
+  list.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Document</th>
+          <th>Cours</th>
+          <th>Type</th>
+          <th>Uploadé par</th>
+          <th>Date</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="pending-tbody"></tbody>
+    </table>
+  `;
+
+  const tbody = document.getElementById('pending-tbody');
+  for (const doc of data.docs) {
+    const tr = document.createElement('tr');
+    tr.id = `doc-${doc.id}`;
+    tr.innerHTML = `
+      <td>
+        <div style="font-weight:600">${escHtml(doc.original_name)}</div>
+      </td>
+      <td><span class="badge badge-official">${escHtml(doc.course_code)}</span></td>
+      <td>
+        <span class="badge ${doc.type === 'official' ? 'badge-official' : 'badge-community'}">
+          ${doc.type === 'official' ? 'Officiel' : 'Communautaire'}
+        </span>
+      </td>
+      <td style="font-size:.85rem">${escHtml(doc.uploader_email || '—')}</td>
+      <td style="font-size:.82rem;color:var(--text-light)">${formatDate(doc.created_at)}</td>
+      <td>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-success btn-sm" onclick="approveDoc(${doc.id})">✓ Approuver</button>
+          <button class="btn btn-danger btn-sm" onclick="rejectDoc(${doc.id})">✗ Rejeter</button>
+        </div>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  }
+}
+
+async function loadUsers() {
+  const res = await fetch('/api/admin/users');
+  const data = await res.json();
+  const list = document.getElementById('users-list');
+
+  list.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Courriel</th>
+          <th>Rôle</th>
+          <th>Signalements</th>
+          <th>Inscrit le</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${data.users.map(u => `
+          <tr>
+            <td style="font-weight:500">${escHtml(u.email)}</td>
+            <td>
+              <span class="badge ${u.role === 'admin' ? 'badge-official' : u.role === 'professor' ? 'badge-community' : 'badge-soon'}">
+                ${u.role}
+              </span>
+            </td>
+            <td>
+              ${u.flagged_count > 0
+                ? `<span style="color:var(--danger);font-weight:600">${u.flagged_count}</span>`
+                : '0'}
+            </td>
+            <td style="font-size:.82rem;color:var(--text-light)">${formatDate(u.created_at)}</td>
+            <td>
+              <select onchange="changeRole(${u.id}, this.value)" style="padding:4px 8px;font-size:.85rem;border:1px solid var(--border);border-radius:6px;font-family:inherit">
+                <option value="student" ${u.role === 'student' ? 'selected' : ''}>student</option>
+                <option value="professor" ${u.role === 'professor' ? 'selected' : ''}>professor</option>
+                <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>admin</option>
+              </select>
+            </td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+async function approveDoc(id) {
+  const res = await fetch(`/api/admin/approve/${id}`, { method: 'POST' });
+  const data = await res.json();
+  if (data.success) {
+    document.getElementById(`doc-${id}`)?.remove();
+    showToast('Document approuvé!', 'success');
+    loadStats();
+  }
+}
+
+async function rejectDoc(id) {
+  if (!confirm('Rejeter ce document? L\'utilisateur sera signalé.')) return;
+  const res = await fetch(`/api/admin/reject/${id}`, { method: 'POST' });
+  const data = await res.json();
+  if (data.success) {
+    document.getElementById(`doc-${id}`)?.remove();
+    showToast('Document rejeté.', 'error');
+    loadStats();
+  }
+}
+
+async function changeRole(userId, role) {
+  const res = await fetch(`/api/admin/users/${userId}/role`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ role })
+  });
+  const data = await res.json();
+  if (data.success) showToast(`Rôle mis à jour: ${role}`, 'success');
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', (i === 0 && tab === 'pending') || (i === 1 && tab === 'users'));
+  });
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById(`tab-${tab}`).classList.add('active');
+  if (tab === 'users') loadUsers();
+}
+
+function formatDate(dateStr) {
+  const d = new Date(dateStr);
+  return d.toLocaleDateString('fr-CA', { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+function escHtml(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  setTimeout(() => t.className = 'toast', 3000);
+}
+
+async function logout() {
+  await fetch('/api/logout', { method: 'POST' });
+  window.location.href = '/';
+}
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+Résumé PHY1522 - Notes d'étudiant
+Par: Ali Hassan (1re année physique, UOttawa)
+
+AIDE-MÉMOIRE RAPIDE
+
+Trucs pour se souvenir de l'équation de Schrödinger:
+- "iħ ∂Ψ/∂t" = côté gauche, c'est la dérivée temporelle multipliée par iħ
+- Côté droit = opérateur hamiltonien appliqué à Ψ
+- On peut retenir: "Le hamiltonien fait évoluer l'état dans le temps"
+
+PIÈGE COURANT #1: Puits infini
+Beaucoup d'étudiants oublient que n commence à 1, PAS à 0!
+Pour l'oscillateur harmonique par contre, n commence à 0.
+
+PIÈGE COURANT #2: Normalisation
+Toujours vérifier que ∫|Ψ|² dx = 1 avant de calculer quoi que ce soit.
+
+AIDE POUR L'EXAMEN - Puits infini vs Oscillateur harmonique
+
+PUITS INFINI:
+- Potentiel: V=0 dedans, V=∞ dehors
+- Energie: Eₙ = n²E₁ avec E₁ = π²ħ²/2mL²
+- Fonctions d'onde: sinus (pas cosinus! car ψ(0)=0)
+- n = 1, 2, 3... (pas de zéro!)
+- Espacement croissant entre niveaux
+
+OSCILLATEUR HARMONIQUE:
+- Potentiel parabolique: V = ½mω²x²
+- Energie: Eₙ = (n+½)ħω
+- n = 0, 1, 2... (commence à zéro!)
+- Espacement uniforme entre niveaux = ħω
+
+COMMENT RETENIR LE PRINCIPE D'INCERTITUDE
+ΔxΔp ≥ ħ/2
+
+Mnémotechnique: "x et p sont des ennemis - connaître l'un, c'est perdre l'autre"
+Le ħ/2 vient de la définition précise de l'incertitude (écart-type).
+
+HARMONIQUES SPHÉRIQUES - pas besoin de mémoriser les formules exactes mais:
+- Y₀⁰ = constante (sphère parfaite)
+- Y₁⁰ ∝ cos θ (forme d'haltère)
+- Y₁±¹ ∝ sin θ e^{±iφ}
+
+ASTUCES CALCUL:
+Pour normaliser ψₙ du puits infini:
+∫₀ᴸ sin²(nπx/L)dx = L/2 → donc A = √(2/L)
+
+Pour l'oscillateur harmonique:
+⟨x⟩ = 0 (par symétrie pour tout état propre)
+⟨x²⟩ = ħ(2n+1)/(2mω)
+⟨p²⟩ = mħω(2n+1)/2
+
+Questions types d'examen PHY1522:
+1. "Calculez l'énergie de point zéro d'un électron dans une boîte de 1nm"
+   → E₁ = π²(1.055e-34)²/(2 × 9.109e-31 × (1e-9)²) ≈ 0.38 eV
+
+2. "Un oscillateur harmonique est dans l'état n=2. Calculez ⟨E⟩."
+   → ⟨E⟩ = E₂ = (2+½)ħω = 5ħω/2
+
+3. "Quelle est la probabilité de trouver la particule dans le premier tiers d'une boîte?"
+   → Pₙ(0→L/3) = ∫₀^{L/3} (2/L)sin²(nπx/L)dx
+
+NOTATION BRAC-KET (Dirac):
+|ψ⟩ = état (ket)
+⟨ψ| = état conjugué (bra)
+⟨φ|ψ⟩ = produit scalaire (bracket)
+⟨Â⟩ = ⟨ψ|Â|ψ⟩ = valeur moyenne de l'observable A
+
+Ces notes sont partagées à titre indicatif. Consultez toujours les notes de cours officielles de la Prof. Tremblay!
